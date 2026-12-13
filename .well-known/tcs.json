@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "tcs.repo/v1",
+  "id": "svgomg",
+  "modulePath": "deploy/takoform-edge-v1",
+  "kind": "worker",
+  "surface": "service",
+  "provider": "edge",
+  "category": "design",
+  "tags": [
+    "design",
+    "svg",
+    "optimizer",
+    "graphics",
+    "web"
+  ],
+  "suggestedName": "svgomg",
+  "name": {
+    "ja": "SVGOMG",
+    "en": "SVGOMG"
+  },
+  "description": {
+    "ja": "SVGO をブラウザから直感的に操作できるオープンソースの SVG 最適化・検査ツールです。リアルタイムプレビューやコード比較、gzip 圧縮後のサイズ確認を行いながら SVG を軽量化できます。",
+    "en": "An open-source visual SVG optimizer and inspector powered by SVGO, with live preview, markup comparison, gzipped size savings, and fine-grained optimization controls in the browser."
+  },
+  "badge": {
+    "ja": "すぐ試せる",
+    "en": "Quick start"
+  },
+  "iconUrl": "src/imgs/icon.png"
+}
