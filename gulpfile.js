@@ -1,6 +1,7 @@
 const fs = require('fs/promises');
 const path = require('path');
 const process = require('process');
+const crypto = require('crypto');
 const sirv = require('sirv-cli');
 const { VERSION: SVGO_VERSION } = require('svgo');
 const sass = require('sass');
@@ -123,7 +124,7 @@ async function html() {
 
 const rollupCaches = new Map();
 
-async function js(entry, outputPath) {
+async function js(entry, outputPath, replacements = {}) {
   const name = path.basename(path.dirname(entry));
   const changelog = await readJSON(
     path.join(__dirname, 'src', 'changelog.json'),
@@ -135,6 +136,7 @@ async function js(entry, outputPath) {
       rollupReplace({
         preventAssignment: true,
         SVGOMG_VERSION: JSON.stringify(changelog[0].version),
+        ...replacements,
       }),
       rollupResolve({ browser: true }),
       rollupCommon({ include: /node_modules/ }),
@@ -169,22 +171,79 @@ function clean() {
   return fs.rm('build', { force: true, recursive: true });
 }
 
-const allJs = gulp.parallel(
+const publicAssets = gulp.parallel(
   js.bind(null, 'js/prism-worker/index.js', 'js/'),
   js.bind(null, 'js/gzip-worker/index.js', 'js/'),
   js.bind(null, 'js/svgo-worker/index.js', 'js/'),
-  js.bind(null, 'js/sw/index.js', ''),
   js.bind(null, 'js/page/index.js', 'js/'),
 );
 
-const mainBuild = gulp.parallel(gulp.series(css, html), allJs, copy);
+async function buildServiceWorker() {
+  const findFiles = async (directory, prefix = '') => {
+    const entries = await fs.readdir(directory, { withFileTypes: true });
+    const nestedFiles = await Promise.all(
+      entries.map(async (entry) => {
+        const relativePath = prefix ? `${prefix}/${entry.name}` : entry.name;
+
+        if (
+          relativePath.startsWith('.well-known/') ||
+          relativePath.endsWith('.map') ||
+          relativePath === 'sw.js'
+        ) {
+          return [];
+        }
+
+        const absolutePath = path.join(directory, entry.name);
+        if (entry.isDirectory()) return findFiles(absolutePath, relativePath);
+
+        return [relativePath];
+      }),
+    );
+
+    return nestedFiles.flat();
+  };
+
+  const foundFiles = await findFiles(path.join(__dirname, 'build'));
+  const files = foundFiles.sort();
+  const hashes = await Promise.all(
+    files.map(async (relativePath) => {
+      const content = await fs.readFile(
+        path.join(__dirname, 'build', relativePath),
+      );
+      return [
+        relativePath,
+        crypto.createHash('sha256').update(content).digest('hex'),
+      ];
+    }),
+  );
+  const assets = Object.fromEntries(hashes);
+  const source = await fs.readFile(
+    path.join(__dirname, 'src', 'js', 'sw', 'index.js'),
+  );
+  const buildId = crypto
+    .createHash('sha256')
+    .update(source)
+    .update(JSON.stringify(assets))
+    .digest('hex');
+
+  return js('js/sw/index.js', '', {
+    SVGOMG_BUILD_ID: JSON.stringify(buildId),
+    SVGOMG_ASSET_INTEGRITY: JSON.stringify(assets),
+  });
+}
+
+const allJs = gulp.series(publicAssets, buildServiceWorker);
+const mainBuild = gulp.series(
+  gulp.parallel(gulp.series(css, html), publicAssets, copy),
+  buildServiceWorker,
+);
 
 function watch() {
-  gulp.watch(['src/css/**/*.scss'], gulp.series(css, html));
+  gulp.watch(['src/css/**/*.scss'], gulp.series(css, html, buildServiceWorker));
   gulp.watch(['src/js/**/*.js'], allJs);
   gulp.watch(
     ['src/**/*.{html,svg,woff2}', 'src/*.json'],
-    gulp.parallel(html, copy, allJs),
+    gulp.series(gulp.parallel(html, copy, publicAssets), buildServiceWorker),
   );
 }
 
