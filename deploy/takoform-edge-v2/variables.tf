@@ -13,7 +13,7 @@ variable "project_name" {
 variable "assets_manifest_url" {
   description = "Public HTTPS URL of the immutable Worker/2.0.0 static assets JSON manifest (direct HTTP 200, zero redirects, identity encoding)."
   type        = string
-  default     = "https://raw.githubusercontent.com/takos-inc/svgomg/4aaf10e119f1a64b34941760db8302ab460c43cf/deploy/takoform-edge-v1/artifacts/assets-manifest.json"
+  default     = "https://raw.githubusercontent.com/takos-inc/svgomg/8b2482c551c6c668b439d5f416c5c29c1cfc6c2c/deploy/takoform-edge-v2/artifacts/assets-manifest.json"
   nullable    = false
 
   validation {
@@ -30,7 +30,7 @@ variable "assets_manifest_url" {
 variable "assets_manifest_sha256" {
   description = "Lowercase 64-hex SHA-256 digest of the Worker/2.0.0 static assets JSON manifest bytes."
   type        = string
-  default     = "1917a7df062b1e2be8f8cb2ee87ccfea4d788b22574f1241a9977281b8c449f2"
+  default     = "dad8cf74e67b727ac36794a30968f1a5cfabf25897215103f1196e0895813843"
   nullable    = false
 
   validation {
